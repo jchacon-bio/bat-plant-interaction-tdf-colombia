@@ -30,7 +30,7 @@ The first taxonomic block refers to bats, and the second taxonomic block refers 
 
 TODO: Replace this placeholder after confirming all authors and the Zenodo DOI.
 
-Naranjo et al. (2026). Bat-plant interaction matrix for Colombian tropical dry forests [Data set]. Zenodo. https://doi.org/TODO
+Bat-plant interaction matrix for Colombian tropical dry forests [Data set]. Zenodo. https://doi.org/TODO
 
 ## License
 
