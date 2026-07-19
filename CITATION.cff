@@ -3,7 +3,7 @@ message: "If you use this dataset, please cite it as below."
 title: "Bat-plant interaction matrix for Colombian tropical dry forests"
 type: dataset
 authors:
-  - family-names: "Naranjo"
+  - family-names: "NN"
     given-names: "TODO"
 year: 2026
 abstract: "Dataset associated with the manuscript 'Structure and species roles in frugivorous bat-plant interaction networks across Colombian tropical dry forests'. The data document frugivorous bat-plant interactions in Colombian tropical dry forest fragments and support network analyses of modularity, nestedness, centrality, and species roles."
