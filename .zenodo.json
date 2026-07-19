@@ -27,6 +27,11 @@
       "relation": "isSupplementTo",
       "identifier": "https://github.com/jchacon-bio/bat-plant-interaction-tdf-colombia",
       "scheme": "url"
+    },
+    {
+      "relation": "isIdenticalTo",
+      "identifier": "10.5281/zenodo.21443398",
+      "scheme": "doi"
     }
   ],
   "communities": [],
