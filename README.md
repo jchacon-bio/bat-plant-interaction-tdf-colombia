@@ -1,5 +1,7 @@
 # Bat-plant interaction matrix for Colombian tropical dry forests
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.21443398.svg)](https://doi.org/10.5281/zenodo.21443398)
+
 This repository contains the interaction data associated with the manuscript:
 
 **Structure and species roles in frugivorous bat-plant interaction networks across Colombian tropical dry forests**
@@ -28,9 +30,7 @@ The first taxonomic block refers to bats, and the second taxonomic block refers 
 
 ## Recommended Citation
 
-Replace this placeholder after confirming all authors and the Zenodo DOI.
-
-Bat-plant interaction matrix for Colombian tropical dry forests [Data set]. Zenodo. https://doi.org/TODO
+Bat-plant interaction matrix for Colombian tropical dry forests [Data set]. Zenodo. https://doi.org/10.5281/zenodo.21443398
 
 ## License
 
