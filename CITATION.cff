@@ -1,0 +1,19 @@
+cff-version: 1.2.0
+message: "If you use this dataset, please cite it as below."
+title: "Bat-plant interaction matrix for Colombian tropical dry forests"
+type: dataset
+authors:
+  - family-names: "Naranjo"
+    given-names: "TODO"
+year: 2026
+abstract: "Dataset associated with the manuscript 'Structure and species roles in frugivorous bat-plant interaction networks across Colombian tropical dry forests'. The data document frugivorous bat-plant interactions in Colombian tropical dry forest fragments and support network analyses of modularity, nestedness, centrality, and species roles."
+keywords:
+  - ecosystem conservation
+  - habitat fragmentation
+  - mutualistic interactions
+  - seed dispersal
+  - biogeographic provinces
+  - tropical dry forest
+license: CC-BY-4.0
+repository-code: "https://github.com/jchacon-bio/bat-plant-interaction-tdf-colombia"
+doi: "10.5281/zenodo.TODO"
