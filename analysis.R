@@ -1,12 +1,12 @@
 # Reproducible analysis of regional bat–plant interaction network
 # Run from repository root: source("analysis.R")
-# Packages: install.packages(c("bipartite","mgcv","ggplot2","gridExtra","ppcor","vegan"))
+# Packages: install.packages(c("bipartite","mgcv","ggplot2","gridExtra","ppcor","vegan","igraph","ggraph","ggforce","ggrepel"))
 # Full 1,000-null-network tests are computationally expensive:
 # Sys.setenv(RUN_NULLS="true"); source("analysis.R")
 #
 # Inputs: data/compiled_matrix.csv and data/study_level_interactions.csv
 # Outputs are generated into results/; do not commit generated outputs.
-pkgs <- c("bipartite","mgcv","ggplot2","gridExtra","ppcor","vegan")
+pkgs <- c("bipartite","mgcv","ggplot2","gridExtra","ppcor","vegan","igraph","ggraph","ggforce","ggrepel")
 missing <- pkgs[!vapply(pkgs, requireNamespace, logical(1), quietly=TRUE)]
 if (length(missing)) stop("Install required R packages: ", paste(missing,collapse=", "))
 dir.create("results", recursive=TRUE, showWarnings=FALSE)
@@ -143,39 +143,91 @@ draw_figure2 <- function() {
 }
 draw_figure2()
 
-# Figure 3: original two-level bipartite rendering with plotweb_deprecated.
-# Membership is obtained from the existing QuanBiMo result (no Louvain or
-# new stochastic optimisation). The plot itself is NOT module-coloured.
+# Figure 3: QuanBiMo modular interaction network (ggraph + ggforce).
+# Reuse the observed QuanBiMo partition: do NOT call cluster_louvain().
+# module_ids is reconstructed in case this block is run interactively.
 if (!exists("modules", inherits=TRUE))
   stop("Object 'modules' is missing. Run the network-structure section first.")
 taxa <- c(rownames(web), colnames(web))
 module_ids <- get_module_ids(modules, web)
-stopifnot(identical(names(module_ids), taxa), !anyNA(module_ids[taxa]))
-cat("Number of QuanBiMo modules:", length(unique(module_ids)), "\n")
-print(table(module_ids))
+stopifnot(identical(names(module_ids), taxa),
+          !anyNA(module_ids[taxa]))
 
-# Sort by descending degree/abundance as in the manuscript's legacy plot.
-web_sorted <- bipartite::sortweb(
-  bipartite::sortweb(web, sort.order="dec")
+# Each nonzero cell is one weighted, undirected bat–plant edge.
+edges_idx <- which(web > 0, arr.ind=TRUE)
+edge_table <- data.frame(
+  from=rownames(web)[edges_idx[, 1]],
+  to=colnames(web)[edges_idx[, 2]],
+  weight=as.numeric(web[edges_idx]),
+  stringsAsFactors=FALSE
 )
-grDevices::tiff(
-  "results/Figure3_plotweb_deprecated.tiff",
-  width=3800, height=6200, res=600, compression="lzw"
+node_table <- data.frame(
+  name=taxa,
+  trophic=c(rep("Bats", nrow(web)), rep("Plants", ncol(web))),
+  module=factor(unname(module_ids[taxa])),
+  stringsAsFactors=FALSE
 )
-tryCatch({
-  graphics::par(xpd=FALSE)
-  bipartite::plotweb_deprecated(
-    web_sorted, method="normal",
-    low.lablength=16, text.rot=90,
-    low.y=.7, high.y=1.4,
-    arrow="down.center",
-    y.width.low=.04, y.width.high=.04,
-    col.high="white", col.low="gray",
-    labsize=1.8, plot.axes=FALSE,
-    bor.col.interaction="black",
-    bor.col.high="black"
-  )
-}, finally=grDevices::dev.off())
+stopifnot(!anyNA(node_table$module),
+          nrow(edge_table) == sum(web > 0))
+grafo <- igraph::graph_from_data_frame(
+  edge_table, directed=FALSE, vertices=node_table
+)
+stopifnot(identical(igraph::V(grafo)$name, taxa),
+          !anyNA(igraph::V(grafo)$module))
+message("Number of QuanBiMo modules: ",
+        nlevels(igraph::V(grafo)$module))
+print(table(igraph::V(grafo)$module))
+
+# The same layout is used for nodes, connections and module hulls.
+set.seed(1)
+coords <- igraph::layout_with_fr(
+  grafo, weights=igraph::E(grafo)$weight
+)
+layout_figure3 <- ggraph::create_layout(
+  grafo, layout="manual", x=coords[, 1], y=coords[, 2]
+)
+
+# User-specified six-colour palette; extend if QuanBiMo detects >6 modules.
+paleta <- c("#E32D91", "#5ECCF3", "#0072B2",
+            "red2", "green", "yellow")
+module_levels <- levels(node_table$module)
+if (length(module_levels) > length(paleta)) {
+  warning("More than six modules; interpolating additional colours.")
+  paleta <- grDevices::colorRampPalette(paleta)(length(module_levels))
+}
+colores <- setNames(paleta[seq_along(module_levels)], module_levels)
+
+figure3 <- ggraph::ggraph(layout_figure3) +
+  ggforce::geom_mark_hull(
+    ggplot2::aes(x=x, y=y, group=module, fill=module),
+    alpha=.30, expand=grid::unit(4, "mm"),
+    color=NA, show.legend=FALSE
+  ) +
+  ggraph::geom_edge_link(
+    ggplot2::aes(edge_alpha=weight), colour="grey45",
+    show.legend=FALSE
+  ) +
+  ggraph::geom_node_point(
+    ggplot2::aes(color=module), size=5
+  ) +
+  ggraph::geom_node_text(
+    ggplot2::aes(label=name), repel=TRUE,
+    size=4, vjust=1.5, color="black",
+    fontface="italic", max.overlaps=Inf,
+    show.legend=FALSE
+  ) +
+  ggraph::theme_graph() +
+  ggplot2::scale_color_manual(values=colores, name="Modules") +
+  ggplot2::scale_fill_manual(values=colores, name="Modules") +
+  ggplot2::coord_fixed(clip="off") +
+  ggplot2::labs(color="Modules", fill="Modules") +
+  ggplot2::theme(plot.margin=ggplot2::margin(25, 35, 25, 35))
+
+ggplot2::ggsave(
+  "results/Figure3_modules.tiff", plot=figure3,
+  width=12, height=10, units="in", dpi=600,
+  compression="lzw", limitsize=FALSE
+)
 
 # 2. Taxon-level metrics (rows are bats; columns are plant genera)
 nd <- bipartite::ND(web)
