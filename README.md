@@ -11,7 +11,7 @@ Data and R code for **Structure and species centrality in bat–fruit interactio
 | `data/matrix_interaction.xlsx` | Original interaction-record workbook (sheet `Hoja1`, including source and locality fields). |
 | `data/study_level_interactions.csv` | **One compact long-format table for nine sources**; columns: `study_id`, abbreviated bat taxon, plant genus and documented interaction frequency. |
 | `data/compiled_matrix.csv` | Pooled regional 23-bat × 29-plant quantitative matrix; rows = bats, columns = plant genera. |
-| `analysis.R` | Reconstructs study matrices, validates totals and runs the network, centrality, rarefaction, correlation, GAM and sensitivity analyses. |
+| `analysis.R` | Reconstructs study matrices, validates totals, calculates network and taxon indices, generates Figures 2–4 and S1, and runs GAM, sensitivity and optional null-model analyses. |
 | `README.md` | Data dictionary, running instructions and limitations. |
 
 Supporting metadata: `CITATION.cff`, `.zenodo.json`, `LICENSE`. Generated figures/tables are written to `results/` when the script is executed and are **not committed as duplicate source files**.
@@ -22,17 +22,19 @@ Open an R session with the repository as working directory.
 
 ```r
 install.packages(c("bipartite", "mgcv", "ggplot2",
-                   "gridExtra", "ppcor", "vegan"))
+                   "gridExtra", "ppcor", "vegan", "igraph"))
 source("analysis.R")
 ```
 
-For the computationally expensive 1,000 Patefield null-model comparisons (including 1,000 QuanBiMo runs):
+For a quick pilot of the optional Patefield null-model comparisons (including QuanBiMo runs), first use `N_NULL=10`. For the manuscript-level run, set `N_NULL=1000` and inspect the warnings and valid replicate counts:
 
 ```r
-Sys.setenv(RUN_NULLS = "true")
+Sys.setenv(RUN_NULLS = "true", N_NULL = "10") # change to "1000" for final inference
 source("analysis.R")
-Sys.unsetenv("RUN_NULLS")
+Sys.unsetenv(c("RUN_NULLS", "N_NULL"))
 ```
+
+The script generates `results/Figure2_bipartite.tiff` (600 dpi), `results/Figure3_modules.tiff` (600 dpi), `results/Figure4_GAM.tiff` and `results/Figure_S1_GAM.tiff` (300 dpi). Figure 3 uses the same Dormann–Strauss/QuanBiMo partition and seed used to calculate observed modularity. These are regenerated outputs, not committed image duplicates. In the module graphic, overlapping labels may be omitted for legibility; verify the final manuscript artwork.
 
 A study-specific quantitative matrix can be regenerated within the R session using `study_matrix("AR001")` through `study_matrix("AR009")`. There is no need to store nine additional copies.
 
@@ -46,7 +48,7 @@ The dataset pools **736 accepted interaction records** from **nine sources and 1
 
 **Statistical note:** the original exploratory R code labelled `nested(..., method = "NODF")` as weighted nestedness. The published script computes both unweighted NODF and weighted NODF separately. QuanBiMo is stochastic; recheck the final modularity, module membership and null-model statistics against the manuscript before declaring full numerical reproducibility.
 
-**Code-validation status:** this organized R script has not been executed end-to-end in a local R environment as part of repository preparation. Users should run it, check for package-version changes and compare outputs to the final manuscript.
+**Code-validation status:** the updated script has not been executed end-to-end in a local R environment as part of repository preparation. Check `bipartite` version compatibility (especially `plotweb`), module assignments, and expected output before publication. Users should run it, check for package-version changes and compare outputs to the final manuscript.
 
 ### Original spreadsheet columns
 
