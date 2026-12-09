@@ -2,7 +2,7 @@
 
 Data and R code for **Structure and species centrality in bat–fruit interaction networks in Colombian tropical dry forests: a regional synthesis**.
 
-[Zenodo archive](https://doi.org/10.5281/zenodo.21443398) · [GitHub repository](https://github.com/jchacon-bio/bat-plant-interaction-tdf-colombia)
+[Zenodo archive](https://doi.org/10.5281/zenodo.25019281) · [GitHub repository](https://github.com/jchacon-bio/bat-plant-interaction-tdf-colombia)
 
 ## Repository contents
 
@@ -22,7 +22,8 @@ Open an R session with the repository as working directory.
 
 ```r
 install.packages(c("bipartite", "mgcv", "ggplot2",
-                   "gridExtra", "ppcor", "vegan", "igraph",\n                   "ggraph", "ggforce", "ggrepel"))
+                   "gridExtra", "ppcor", "vegan", "igraph",
+                   "ggraph", "ggforce", "ggrepel"))
 source("analysis.R")
 ```
 
@@ -44,7 +45,7 @@ The dataset pools **736 accepted interaction records** from **nine sources and 1
 
 `study_level_interactions.csv` has **172 nonzero source-level bat–plant pairs**, summed over each study; its frequencies total 736. The code reconstructs the pooled matrix from this file and checks exact agreement with `compiled_matrix.csv`.
 
-**Taxon note:** the analytical matrices standardize the corresponding bat identification as `S. giannae`, following the author's confirmed taxonomic decision. The original workbook is retained as a source-data record. Future changes should be checked against the original sources.
+**Taxon note:** the analytical matrices standardize the corresponding bat identification as `S. giannae`, following the taxonomic decision used in the analysis. The original workbook is retained as a source-data record. Future changes should be checked against the original sources.
 
 **Statistical note:** the original exploratory R code labelled `nested(..., method = "NODF")` as weighted nestedness. The published script computes both unweighted NODF and weighted NODF separately. QuanBiMo is stochastic; recheck the final modularity, module membership and null-model statistics against the manuscript before declaring full numerical reproducibility.
 
@@ -60,4 +61,4 @@ AR001–AR009 identify the nine bibliographic sources used in the compilation. T
 
 ## License and citation
 
-See `LICENSE` and `CITATION.cff`. For a published, citable revision of the code/data, create a **new GitHub release** after checking metadata and enable the linked Zenodo archive to capture that release. Existing published Zenodo versions remain unchanged.
+See `LICENSE` and `CITATION.cff`. **Archived version 1.1.0:** [Zenodo DOI 10.5281/zenodo.25019281](https://doi.org/10.5281/zenodo.25019281). This is the DOI for the published release; later changes on the `main` branch are not automatically reflected in the archive until another release is published. The creator is listed as `Anonymous` for peer review, but the public GitHub owner and commit history may still disclose identity.
