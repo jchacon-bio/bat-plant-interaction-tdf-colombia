@@ -51,14 +51,23 @@ nested_weighted <- as.numeric(bipartite::nested(web,method="weighted NODF"))
 set.seed(123)
 modules <- bipartite::computeModules(web,method="DormannStrauss",steps=1e6)
 Q <- as.numeric(modules@likelihood)
-# Membership is returned in matrix order: bat rows, then plant columns.
-member <- unname(as.vector(bipartite::module2constraints(modules)))
+# module2constraints returns species modules in input matrix order:
+# all row taxa (bats), followed by all column taxa (plants).
+get_module_ids <- function(modules, web) {
+  if (!methods::is(modules, "moduleWeb"))
+    stop("modules must be a bipartite moduleWeb object.")
+  taxa <- c(rownames(web), colnames(web))
+  if (anyNA(taxa) || anyDuplicated(taxa))
+    stop("The matrix must contain unique non-missing taxon names.")
+  membership <- as.vector(bipartite::module2constraints(modules))
+  if (length(membership) != length(taxa) || anyNA(membership))
+    stop("Module membership does not match the interaction matrix.")
+  ids <- as.integer(factor(membership))
+  names(ids) <- taxa
+  ids
+}
 taxa <- c(rownames(web), colnames(web))
-stopifnot(length(member) == length(taxa), !anyNA(member),
-          !anyDuplicated(taxa))
-names(member) <- taxa
-module_ids <- as.integer(factor(member))
-names(module_ids) <- taxa
+module_ids <- get_module_ids(modules, web)
 write.csv(data.frame(
   group=c(rep("Bats", nrow(web)), rep("Plants", ncol(web))),
   taxon=taxa, module=unname(module_ids[taxa])
@@ -135,7 +144,16 @@ draw_figure2 <- function() {
 draw_figure2()
 
 # Figure 3: module-coloured network using the same QuanBiMo assignment as Q.
-# Explicit taxon-name mapping avoids relying on graph vertex ordering.
+# This block can be rerun after the network analysis, even if module_ids was
+# deleted from the interactive R session. It never reruns stochastic QuanBiMo.
+if (!exists("modules", inherits=TRUE))
+  stop("Object 'modules' is missing. Run the network-structure section first.")
+taxa <- c(rownames(web), colnames(web))
+# Reconstruct consistently from the existing modules object, rather than
+# trusting a stale module_ids variable from a different interactive session.
+module_ids <- get_module_ids(modules, web)
+stopifnot(identical(names(module_ids), taxa),
+          !anyNA(module_ids[taxa]))
 edges_idx <- which(web > 0, arr.ind=TRUE)
 edge_table <- data.frame(
   from=rownames(web)[edges_idx[,1]],
@@ -190,7 +208,7 @@ figure3 <- ggplot2::ggplot() +
 ggplot2::ggsave("results/Figure3_modules.tiff",
                 plot=figure3,width=12,height=9,dpi=600,
                 compression="lzw")
-cat("Figure 3 modules:", length(module_levels), "\\n")
+cat("Figure 3 modules:", length(module_levels), "\n")
 print(table(nodes_plot$module))
 
 # 2. Taxon-level metrics (rows are bats; columns are plant genera)
