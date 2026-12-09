@@ -1,11 +1,10 @@
 {
   "title": "Bat-plant interaction matrix for Colombian tropical dry forests",
   "upload_type": "dataset",
-  "description": "Dataset associated with the manuscript <i>Structure and species roles in frugivorous bat-plant interaction networks across Colombian tropical dry forests</i>. The data document frugivorous bat-plant interactions compiled for tropical dry forest fragments in Colombia and support analyses of network structure, modularity, nestedness, centrality, and species roles in seed dispersal.",
+  "description": "Dataset associated with the manuscript <i>Structure and species roles in frugivorous bat-plant interaction networks across Colombian tropical dry forests</i>. The data document frugivorous bat-plant interactions compiled for tropical dry forest fragments in Colombia and support analyses of network structure, modularity, nestedness, centrality, and species roles in seed dispersal. This deposit is provided for anonymous peer review; author identities and affiliations are intentionally withheld until editorial decisions permit disclosure.",
   "creators": [
     {
-      "name": "Naranjo, TODO",
-      "affiliation": "TODO"
+      "name": "Anonymous"
     }
   ],
   "keywords": [
@@ -22,18 +21,7 @@
   ],
   "license": "cc-by-4.0",
   "access_right": "open",
-  "related_identifiers": [
-    {
-      "relation": "isSupplementTo",
-      "identifier": "https://github.com/jchacon-bio/bat-plant-interaction-tdf-colombia",
-      "scheme": "url"
-    },
-    {
-      "relation": "isIdenticalTo",
-      "identifier": "10.5281/zenodo.21443398",
-      "scheme": "doi"
-    }
-  ],
+  "related_identifiers": [],
   "communities": [],
   "language": "eng"
 }
