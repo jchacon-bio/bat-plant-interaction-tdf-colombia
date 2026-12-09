@@ -1,37 +1,61 @@
-# Bat-plant interaction matrix for Colombian tropical dry forests
+# Bat–plant interaction networks in Colombian tropical dry forests
 
-[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.21443398.svg)](https://doi.org/10.5281/zenodo.21443398)
+Data and R code for **Structure and species centrality in bat–fruit interaction networks in Colombian tropical dry forests: a regional synthesis**.
 
-This repository contains the interaction data associated with the manuscript:
+[Zenodo archive](https://doi.org/10.5281/zenodo.21443398) · [GitHub repository](https://github.com/jchacon-bio/bat-plant-interaction-tdf-colombia)
 
-**Structure and species roles in frugivorous bat-plant interaction networks across Colombian tropical dry forests**
+## Repository contents
 
-## Description
+| File | Purpose |
+| --- | --- |
+| `data/matrix_interaction.xlsx` | Original interaction-record workbook (sheet `Hoja1`, including source and locality fields). |
+| `data/study_level_interactions.csv` | **One compact long-format table for nine sources**; columns: `study_id`, abbreviated bat taxon, plant genus and documented interaction frequency. |
+| `data/compiled_matrix.csv` | Pooled regional 23-bat × 29-plant quantitative matrix; rows = bats, columns = plant genera. |
+| `analysis.R` | Reconstructs study matrices, validates totals and runs the network, centrality, rarefaction, correlation, GAM and sensitivity analyses. |
+| `README.md` | Data dictionary, running instructions and limitations. |
 
-The dataset documents frugivorous bat-plant interactions compiled for tropical dry forest fragments in Colombia. Records come from 12 localities in the biogeographic provinces of the Pericaribbean Arid Belt, Choco-Magdalena, and Norandina. The data support analyses of network structure, modularity, nestedness, species roles, and seed-dispersal interactions.
+Supporting metadata: `CITATION.cff`, `.zenodo.json`, `LICENSE`. Generated figures/tables are written to `results/` when the script is executed and are **not committed as duplicate source files**.
 
-The manuscript abstract reports 736 interactions and a network size of 52 taxa (S = M + P). The uploaded spreadsheet contains 767 rows including the header row.
+## Run the analysis
 
-## Files
+Open an R session with the repository as working directory.
 
-- `data/matrix_interaction.xlsx`: Excel spreadsheet containing the bat-plant interaction records and associated locality/taxonomic information.
-- `DATA_DICTIONARY.md`: Description of the spreadsheet columns.
-- `CITATION.cff`: Machine-readable citation metadata for GitHub.
-- `.zenodo.json`: Metadata template used by Zenodo when GitHub releases are archived.
-- `LICENSE`: Data reuse license.
+```r
+install.packages(c("bipartite", "mgcv", "ggplot2",
+                   "gridExtra", "ppcor", "vegan"))
+source("analysis.R")
+```
 
-## Data Structure
+For the computationally expensive 1,000 Patefield null-model comparisons (including 1,000 QuanBiMo runs):
 
-The spreadsheet contains one sheet, `Hoja1`, with 16 columns:
+```r
+Sys.setenv(RUN_NULLS = "true")
+source("analysis.R")
+Sys.unsetenv("RUN_NULLS")
+```
 
-`N-ARTICULO`, `REFERENCIA`, `CLASE`, `ORDEN`, `FAMILIA`, `GENERO`, `ESPECIE`, `ESPECIE ABREVIADA`, `DEPARTAMENTO`, `MUNICIPIO`, `LOCALIDAD`, `LATITUD`, `LONGITUD`, `FAMILIA`, `GENERO`, `ESPECIE`.
+A study-specific quantitative matrix can be regenerated within the R session using `study_matrix("AR001")` through `study_matrix("AR009")`. There is no need to store nine additional copies.
 
-The first taxonomic block refers to bats, and the second taxonomic block refers to plants.
+## Data provenance and validation
 
-## Recommended Citation
+The dataset pools **736 accepted interaction records** from **nine sources and 12 localities**. The compiled matrix contains **23 bat taxa, 29 plant genera and 124 distinct observed bat–plant links**. The workbook includes records from the source material; 30 records without genus-level plant identification were excluded when assembling the analytic dataset.
 
-Bat-plant interaction matrix for Colombian tropical dry forests [Data set]. Zenodo. https://doi.org/10.5281/zenodo.21443398
+`study_level_interactions.csv` has **172 nonzero source-level bat–plant pairs**, summed over each study; its frequencies total 736. The code reconstructs the pooled matrix from this file and checks exact agreement with `compiled_matrix.csv`.
 
-## License
+**Taxon note:** the source compilation identifies a bat as `S. parvidens`, whereas the manuscript identifies that taxon as `S. giannae`. The repository preserves the source label rather than silently changing species identifications. This discrepancy must be resolved from original identifications before reporting final taxonomic results. Corrections to other source spellings should also be checked against the original literature.
 
-This dataset is released under the Creative Commons Attribution 4.0 International license (CC BY 4.0), unless a different license is chosen by the authors before publication.
+**Statistical note:** the original exploratory R code labelled `nested(..., method = "NODF")` as weighted nestedness. The published script computes both unweighted NODF and weighted NODF separately. QuanBiMo is stochastic; recheck the final modularity, module membership and null-model statistics against the manuscript before declaring full numerical reproducibility.
+
+**Code-validation status:** this organized R script has not been executed end-to-end in a local R environment as part of repository preparation. Users should run it, check for package-version changes and compare outputs to the final manuscript.
+
+### Original spreadsheet columns
+
+`N-ARTICULO`, `REFERENCIA`, `CLASE`, `ORDEN`, first `FAMILIA/GENERO/ESPECIE` (bat taxonomy), `ESPECIE ABREVIADA`, `DEPARTAMENTO`, `MUNICIPIO`, `LOCALIDAD`, `LATITUD`, `LONGITUD`, second `FAMILIA/GENERO/ESPECIE` (plant taxonomy). Repeated column names in the Excel file should be renamed on import to avoid ambiguity.
+
+### Source IDs
+
+AR001–AR009 identify the nine bibliographic sources used in the compilation. The full original references and localities are recorded in `matrix_interaction.xlsx`; the IDs do **not** each represent a different locality (one source covers four localities).
+
+## License and citation
+
+See `LICENSE` and `CITATION.cff`. For a published, citable revision of the code/data, create a **new GitHub release** after checking metadata and enable the linked Zenodo archive to capture that release. Existing published Zenodo versions remain unchanged.
