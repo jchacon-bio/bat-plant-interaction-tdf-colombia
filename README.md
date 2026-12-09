@@ -42,7 +42,7 @@ The dataset pools **736 accepted interaction records** from **nine sources and 1
 
 `study_level_interactions.csv` has **172 nonzero source-level bat–plant pairs**, summed over each study; its frequencies total 736. The code reconstructs the pooled matrix from this file and checks exact agreement with `compiled_matrix.csv`.
 
-**Taxon note:** the source compilation identifies a bat as `S. parvidens`, whereas the manuscript identifies that taxon as `S. giannae`. The repository preserves the source label rather than silently changing species identifications. This discrepancy must be resolved from original identifications before reporting final taxonomic results. Corrections to other source spellings should also be checked against the original literature.
+**Taxon note:** the analytical matrices standardize the corresponding bat identification as `S. giannae`, following the author's confirmed taxonomic decision. The original workbook is retained as a source-data record. Future changes should be checked against the original sources.
 
 **Statistical note:** the original exploratory R code labelled `nested(..., method = "NODF")` as weighted nestedness. The published script computes both unweighted NODF and weighted NODF separately. QuanBiMo is stochastic; recheck the final modularity, module membership and null-model statistics against the manuscript before declaring full numerical reproducibility.
 
