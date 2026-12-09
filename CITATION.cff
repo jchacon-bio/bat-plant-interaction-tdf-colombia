@@ -1,12 +1,11 @@
 cff-version: 1.2.0
-message: "If you use this dataset, please cite it as below."
+message: "For anonymous peer review; author identities intentionally withheld."
 title: "Bat-plant interaction matrix for Colombian tropical dry forests"
 type: dataset
 authors:
-  - family-names: "Naranjo"
-    given-names: "TODO"
+  - name: "Anonymous"
 year: 2026
-abstract: "Dataset associated with the manuscript 'Structure and species roles in frugivorous bat-plant interaction networks across Colombian tropical dry forests'. The data document frugivorous bat-plant interactions in Colombian tropical dry forest fragments and support network analyses of modularity, nestedness, centrality, and species roles."
+abstract: "Dataset and reproducible R code associated with a manuscript under anonymous peer review on frugivorous bat-plant interaction networks in Colombian tropical dry forests. Authors and affiliations are withheld during peer review."
 keywords:
   - ecosystem conservation
   - habitat fragmentation
@@ -15,6 +14,3 @@ keywords:
   - biogeographic provinces
   - tropical dry forest
 license: CC-BY-4.0
-repository-code: "https://github.com/jchacon-bio/bat-plant-interaction-tdf-colombia"
-doi: "10.5281/zenodo.21443398"
-url: "https://doi.org/10.5281/zenodo.21443398"
