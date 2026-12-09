@@ -1,21 +1,24 @@
 # Reproducible analysis of regional bat–plant interaction network
 # Run from repository root: source("analysis.R")
-# Packages: install.packages(c("bipartite","mgcv","ggplot2","gridExtra","ppcor","vegan"))
+# Packages: install.packages(c("bipartite","mgcv","ggplot2","gridExtra","ppcor","vegan","igraph"))
 # Full 1,000-null-network tests are computationally expensive:
 # Sys.setenv(RUN_NULLS="true"); source("analysis.R")
 #
 # Inputs: data/compiled_matrix.csv and data/study_level_interactions.csv
 # Outputs are generated into results/; do not commit generated outputs.
-pkgs <- c("bipartite","mgcv","ggplot2","gridExtra","ppcor","vegan")
+pkgs <- c("bipartite","mgcv","ggplot2","gridExtra","ppcor","vegan","igraph")
 missing <- pkgs[!vapply(pkgs, requireNamespace, logical(1), quietly=TRUE)]
 if (length(missing)) stop("Install required R packages: ", paste(missing,collapse=", "))
-dir.create("results",showWarnings=FALSE)
+dir.create("results", recursive=TRUE, showWarnings=FALSE)
+# All input/output paths are relative to the repository root.
+# Set RUN_NULLS=true and optionally N_NULL=10 for a quick pilot.
 
 raw <- read.csv("data/compiled_matrix.csv",check.names=FALSE,stringsAsFactors=FALSE)
 bat <- raw[[1]]
 web <- as.matrix(raw[-1]); storage.mode(web) <- "numeric"
 rownames(web) <- bat
 stopifnot(nrow(web)==23L,ncol(web)==29L,sum(web)==736L,sum(web>0)==124L,
+          all(is.finite(web)), all(web >= 0), all(web == floor(web)),
           !anyNA(web), !anyDuplicated(rownames(web)), !anyDuplicated(colnames(web)))
 # Study-level source IDs and frequencies, provided in one compact file.
 src <- read.csv("data/study_level_interactions.csv",stringsAsFactors=FALSE)
@@ -48,34 +51,147 @@ nested_weighted <- as.numeric(bipartite::nested(web,method="weighted NODF"))
 set.seed(123)
 modules <- bipartite::computeModules(web,method="DormannStrauss",steps=1e6)
 Q <- as.numeric(modules@likelihood)
-member <- unname(bipartite::module2constraints(modules))
-taxa <- c(rownames(web),colnames(web))
-stopifnot(length(member)==length(taxa))
-write.csv(data.frame(group=c(rep("Bats",nrow(web)),rep("Plants",ncol(web))),
-                     taxon=taxa,module=as.integer(factor(member))),
-          "results/module_membership.csv",row.names=FALSE)
+# Membership is returned in matrix order: bat rows, then plant columns.
+member <- unname(as.vector(bipartite::module2constraints(modules)))
+taxa <- c(rownames(web), colnames(web))
+stopifnot(length(member) == length(taxa), !anyNA(member),
+          !anyDuplicated(taxa))
+names(member) <- taxa
+module_ids <- as.integer(factor(member))
+names(module_ids) <- taxa
+write.csv(data.frame(
+  group=c(rep("Bats", nrow(web)), rep("Plants", ncol(web))),
+  taxon=taxa, module=unname(module_ids[taxa])
+), "results/module_membership.csv", row.names=FALSE)
 network_stats <- data.frame(metric=c("binary_NODF","weighted_NODF","QuanBiMo_Q"),
                             value=c(nested_binary,nested_weighted,Q))
 write.csv(network_stats,"results/network_metrics.csv",row.names=FALSE)
 
-# Optional Patefield null models for network-level significance
-if (tolower(Sys.getenv("RUN_NULLS","false"))=="true") {
+# Optional Patefield null models. Same modularity algorithm for observed/null Q.
+# Defaults to OFF; do not run 1,000 costly optimisations unintentionally.
+if (identical(tolower(Sys.getenv("RUN_NULLS", "false")), "true")) {
+  N_null <- suppressWarnings(as.integer(Sys.getenv("N_NULL", "1000")))
+  if (is.na(N_null) || N_null < 2L)
+    stop("N_NULL must be an integer >= 2.")
   set.seed(456)
-  null_matrices <- bipartite::nullmodel(web,N=1000,method="r2dtable")
-  wn <- vapply(null_matrices,function(x)
-    as.numeric(bipartite::nested(x,method="weighted NODF")),numeric(1))
-  # QuanBiMo has stochastic optimization; retain the seed and model settings.
+  null_matrices <- bipartite::nullmodel(web, N=N_null, method="r2dtable")
+  wn <- vapply(null_matrices, function(x)
+    as.numeric(bipartite::nested(as.matrix(x), method="weighted NODF")),
+    numeric(1))
+
   set.seed(789)
-  qn <- vapply(null_matrices,function(x)
-    as.numeric(bipartite::computeModules(as.matrix(x),method="DormannStrauss",
-                                         steps=1e6)@likelihood),numeric(1))
-  stat_null <- function(obs,nul,label) data.frame(
-    metric=label,observed=obs,mean_null=mean(nul),sd_null=sd(nul),
-    Z=(obs-mean(nul))/sd(nul),p_upper=(1+sum(nul>=obs))/(length(nul)+1))
-  write.csv(rbind(stat_null(nested_weighted,wn,"weighted_NODF"),
-                  stat_null(Q,qn,"QuanBiMo_Q")),
-            "results/null_model_tests.csv",row.names=FALSE)
+  qn <- vapply(seq_along(null_matrices), function(i) {
+    message("QuanBiMo null matrix ", i, "/", N_null)
+    tryCatch(as.numeric(bipartite::computeModules(
+      as.matrix(null_matrices[[i]]), method="DormannStrauss",
+      steps=1e6
+    )@likelihood), error=function(e) {
+      warning("Modularity failed for null matrix ", i, ": ",
+              conditionMessage(e))
+      NA_real_
+    })
+  }, numeric(1))
+  stat_null <- function(obs, nul, label) {
+    nul <- nul[is.finite(nul)]
+    if (length(nul) < 2L) stop("Too few valid null matrices for ", label)
+    mu <- mean(nul)
+    sig <- sd(nul)
+    data.frame(
+      metric=label, observed=obs, mean_null=mu, sd_null=sig,
+      Z=if (sig > 0) (obs-mu)/sig else NA_real_,
+      p_upper=(1+sum(nul >= obs))/(length(nul)+1),
+      n_valid=length(nul), n_requested=N_null
+    )
+  }
+  write.csv(rbind(
+    stat_null(nested_weighted, wn, "weighted_NODF"),
+    stat_null(Q, qn, "QuanBiMo_Q")
+  ), "results/null_model_tests.csv", row.names=FALSE)
 }
+
+# Figure 2: weighted bipartite plot (bats on one side, plants on the other).
+# Transposed orientation follows the manuscript figure specification.
+draw_figure2 <- function() {
+  matriz_inv <- t(web)
+  etiquetas_plantas <- substr(rownames(matriz_inv), 1, 16)
+  names(etiquetas_plantas) <- rownames(matriz_inv)
+  grDevices::tiff("results/Figure2_bipartite.tiff",
+                  width=3800, height=6200, res=600, compression="lzw")
+  tryCatch({
+    graphics::par(mar=c(.5,.5,.5,.5), xpd=TRUE)
+    bipartite::plotweb(
+      matriz_inv, sorting="dec", horizontal=TRUE,
+      lower_labels=etiquetas_plantas,
+      higher_italic=TRUE, lower_italic=TRUE,
+      srt=0, text_size=.95, x_lim=c(.42,1.58),
+      spacing=.25, box_size=.03, curved_links=TRUE,
+      higher_color="gray", lower_color="white",
+      higher_border="black", lower_border="black",
+      link_color=grDevices::adjustcolor("gray30", alpha.f=.55),
+      link_border="transparent", plot_axes=FALSE
+    )
+  }, finally=grDevices::dev.off())
+}
+draw_figure2()
+
+# Figure 3: module-coloured network using the same QuanBiMo assignment as Q.
+# Explicit taxon-name mapping avoids relying on graph vertex ordering.
+edges_idx <- which(web > 0, arr.ind=TRUE)
+edge_table <- data.frame(
+  from=rownames(web)[edges_idx[,1]],
+  to=colnames(web)[edges_idx[,2]],
+  weight=as.numeric(web[edges_idx])
+)
+node_table <- data.frame(
+  name=taxa,
+  trophic=c(rep("Bats", nrow(web)), rep("Plants", ncol(web))),
+  module=factor(unname(module_ids[taxa]))
+)
+stopifnot(!anyNA(node_table$module), nrow(edge_table)==sum(web>0))
+grafo <- igraph::graph_from_data_frame(
+  edge_table, directed=FALSE, vertices=node_table
+)
+set.seed(1)
+coords <- igraph::layout_with_fr(grafo, weights=igraph::E(grafo)$weight)
+nodes_plot <- data.frame(
+  name=igraph::V(grafo)$name, x=coords[,1], y=coords[,2],
+  module=igraph::vertex_attr(grafo, "module"),
+  trophic=igraph::vertex_attr(grafo, "trophic")
+)
+edges_plot <- data.frame(
+  x=nodes_plot$x[match(edge_table$from, nodes_plot$name)],
+  y=nodes_plot$y[match(edge_table$from, nodes_plot$name)],
+  xend=nodes_plot$x[match(edge_table$to, nodes_plot$name)],
+  yend=nodes_plot$y[match(edge_table$to, nodes_plot$name)],
+  weight=edge_table$weight
+)
+stopifnot(all(stats::complete.cases(edges_plot)))
+module_levels <- levels(nodes_plot$module)
+module_colors <- setNames(
+  grDevices::hcl.colors(length(module_levels), "Dark 3"), module_levels
+)
+figure3 <- ggplot2::ggplot() +
+  ggplot2::geom_segment(data=edges_plot,
+    ggplot2::aes(x=x,y=y,xend=xend,yend=yend,linewidth=weight),
+    color="gray55", alpha=.35) +
+  ggplot2::scale_linewidth(range=c(.15,1.2), guide="none") +
+  ggplot2::geom_point(data=nodes_plot,
+    ggplot2::aes(x=x,y=y,color=module,shape=trophic),size=3) +
+  ggplot2::geom_text(data=nodes_plot,
+    ggplot2::aes(x=x,y=y,label=name), size=2.5,
+    check_overlap=TRUE, vjust=-.8, show.legend=FALSE) +
+  ggplot2::scale_color_manual(values=module_colors, name="Module") +
+  ggplot2::scale_shape_manual(values=c(Bats=16,Plants=17),
+                              name="Trophic group") +
+  ggplot2::coord_equal(clip="off") +
+  ggplot2::theme_void(base_size=12) +
+  ggplot2::theme(legend.position="right",
+    plot.margin=ggplot2::margin(15,30,15,30))
+ggplot2::ggsave("results/Figure3_modules.tiff",
+                plot=figure3,width=12,height=9,dpi=600,
+                compression="lzw")
+cat("Figure 3 modules:", length(module_levels), "\\n")
+print(table(nodes_plot$module))
 
 # 2. Taxon-level metrics (rows are bats; columns are plant genera)
 nd <- bipartite::ND(web)
@@ -83,6 +199,15 @@ cc <- bipartite::CC(web,ignore.eval=TRUE,rescale=TRUE)
 bc <- bipartite::BC(web,ignore.eval=TRUE,rescale=TRUE)
 ss_b <- bipartite::strength(t(web),type="Bascompte")
 ss_p <- bipartite::strength(web,type="Bascompte")
+# Some bipartite releases omit names on CC/BC output; restore them by matrix order.
+for (metric in c("cc", "bc")) {
+  obj <- get(metric)
+  if (is.null(names(obj$lower)) && length(obj$lower)==nrow(web))
+    names(obj$lower) <- rownames(web)
+  if (is.null(names(obj$higher)) && length(obj$higher)==ncol(web))
+    names(obj$higher) <- colnames(web)
+  assign(metric, obj)
+}
 align <- function(x,nms,label) {
   if (is.null(names(x)) || !all(nms %in% names(x)))
     stop("Missing named taxa in ",label,"; check bipartite version.")
@@ -137,7 +262,7 @@ rare <- vegan::rarefy(web[eligible,,drop=FALSE],sample=10)
 write.csv(data.frame(taxon=names(rare),expected_richness=as.numeric(rare)),
           "results/rarefaction_10_records.csv",row.names=FALSE)
 
-# 4. Figure 4 and Figure S1
+# 4. Figure 4 and Figure S1 (GAMs)
 pred <- function(model,d,fit) {
   new <- data.frame(CC=seq(min(d$CC),max(d$CC),length.out=200))
   p <- predict(model,newdata=new,se.fit=TRUE)
