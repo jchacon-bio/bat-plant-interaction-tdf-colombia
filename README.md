@@ -22,7 +22,7 @@ Open an R session with the repository as working directory.
 
 ```r
 install.packages(c("bipartite", "mgcv", "ggplot2",
-                   "gridExtra", "ppcor", "vegan", "igraph"))
+                   "gridExtra", "ppcor", "vegan"))
 source("analysis.R")
 ```
 
@@ -34,7 +34,7 @@ source("analysis.R")
 Sys.unsetenv(c("RUN_NULLS", "N_NULL"))
 ```
 
-The script generates `results/Figure2_bipartite.tiff` (600 dpi), `results/Figure3_modules.tiff` (600 dpi), `results/Figure4_GAM.tiff` and `results/Figure_S1_GAM.tiff` (300 dpi). Figure 3 uses the same Dormann–Strauss/QuanBiMo partition and seed used to calculate observed modularity. These are regenerated outputs, not committed image duplicates. In the module graphic, overlapping labels may be omitted for legibility; verify the final manuscript artwork.
+The script generates `results/Figure2_bipartite.tiff` (600 dpi), `results/Figure3_plotweb_deprecated.tiff` (600 dpi), `results/Figure4_GAM.tiff` and `results/Figure_S1_GAM.tiff` (300 dpi). Figure 3 uses `bipartite::plotweb_deprecated()` with the original two-level layout, not `ggplot2` or `igraph`. The script checks the existing Dormann–Strauss/QuanBiMo module assignments, but this particular plot does not colour or arrange species by module. These are regenerated outputs, not committed image duplicates; verify the final artwork against the manuscript.
 
 A study-specific quantitative matrix can be regenerated within the R session using `study_matrix("AR001")` through `study_matrix("AR009")`. There is no need to store nine additional copies.
 
